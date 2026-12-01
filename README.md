@@ -8,7 +8,7 @@ This package intentionally owns shared mechanics only. Each plugin retains its o
 
 | Subpath | Runtime target | Purpose |
 | --- | --- | --- |
-| `@astrosheep/paseo-ui/theme` | Paseo `client/` | Color parsing/contrast/blending (`parseRgb`, `luminance`, `isDarkTheme`, `withAlpha`, `mixColor`, `readableColor`), host-aligned `typography(theme, platform?)`, and Fabric-safe `bgImageStyle(platform, layers)`. |
+| `@astrosheep/paseo-ui/theme` | Paseo `client/` & bare Node tests | Color parsing/contrast/blending (`parseRgb`, `luminance`, `isDarkTheme`, `withAlpha`, `mixColor`, `readableColor`), unified host-aligned `typography(theme, platform?)` (`sm`, `base`, `body`, `inlineCode`, `code`, `mono`, `monoSm`) + `fontWeights` + `cardSpacing`, and Fabric-safe `bgImageStyle(platform, layers)`. Zero `react-native` runtime imports. |
 | `@astrosheep/paseo-ui/markdown` | Paseo `client/` | Consolidated `renderBlocks`, `renderInlines`, `createMarkdownStyles`, `<MarkdownBlock />`, and `<MarkdownInline />` (depends on `marked`; isolated to this subpath). |
 | `@astrosheep/paseo-ui/primitives` | Paseo `client/` | Thin theme-driven primitives: `useCopyFeedback`, `<CopyButton />`, `<InsetScrollBox />`, and `<DisclosureRow />`. |
 | `@astrosheep/paseo-ui/envelope` | Paseo `shared/`, `client/`, `server/`, Node | Pure TypeScript tool prefix normalization and Pi/Claude/Codex tool envelope extraction (`stripToolPrefix`, `extractTextBlocks`, `extractToolEnvelope`, `extractDiagnosticLine`). Zero React, React Native, `marked`, or `@getpaseo/plugin/*` imports. |

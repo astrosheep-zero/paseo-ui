@@ -1,12 +1,11 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import type { PluginTheme } from "@getpaseo/plugin";
-import { getRnStubState, installRnHostStubs, resetRnStubState } from "./helpers/rn-stub.ts";
-
-installRnHostStubs();
-
-const {
+import {
   bgImageStyle,
+  cardSpacing,
+  fontWeights,
   isDarkTheme,
   luminance,
   mixColor,
@@ -14,7 +13,7 @@ const {
   readableColor,
   typography,
   withAlpha,
-} = await import("@astrosheep/paseo-ui/theme");
+} from "@astrosheep/paseo-ui/theme";
 
 const DARK_THEME: PluginTheme = {
   colors: {
@@ -48,6 +47,20 @@ const LIGHT_THEME: PluginTheme = {
   },
 };
 
+test("theme runtime JS has zero imports from react-native, react, marked, or @getpaseo/plugin", () => {
+  const files = [
+    new URL("../dist/theme/index.js", import.meta.url),
+    new URL("../dist/theme/color.js", import.meta.url),
+    new URL("../dist/theme/typography.js", import.meta.url),
+    new URL("../dist/theme/surface.js", import.meta.url),
+  ];
+  const forbidden = /(?:from\s+["']|require\(\s*["'])(?:react(?:-native)?|marked|@getpaseo\/plugin)/;
+  for (const fileUrl of files) {
+    const content = readFileSync(fileUrl, "utf8");
+    assert.doesNotMatch(content, forbidden, `unexpected runtime import in ${fileUrl.pathname}`);
+  }
+});
+
 test("parseRgb handles hex, hex-alpha, rgb, rgba, and rejects invalid strings", () => {
   assert.deepEqual(parseRgb("#f0a"), [255, 0, 170]);
   assert.deepEqual(parseRgb("#181B1A"), [24, 27, 26]);
@@ -68,7 +81,6 @@ test("luminance and isDarkTheme use WCAG luminance and host tokens only", () => 
 
   assert.equal(isDarkTheme(DARK_THEME), true);
   assert.equal(isDarkTheme(LIGHT_THEME), false);
-  // Fallback to surface0 < 0.2 when foreground is unparseable.
   assert.equal(
     isDarkTheme({ colors: { ...DARK_THEME.colors, foreground: "not-a-color" } }),
     true,
@@ -97,10 +109,8 @@ test("mixColor blends linearly from first toward second and clamps amount", () =
 });
 
 test("readableColor preserves compliant colors and steps pale tokens toward foreground", () => {
-  // Already >= 4.5 on white.
   assert.equal(readableColor("#1a1a1e", LIGHT_THEME.colors), "#1a1a1e");
 
-  // Washed-out yellow on white must darken toward foreground until contrast >= 4.5.
   const fixed = readableColor("#f1d9a4", LIGHT_THEME.colors, 4.5);
   assert.notEqual(fixed, "#f1d9a4");
   const surfaceLum = luminance(parseRgb(LIGHT_THEME.colors.surface0)!);
@@ -109,27 +119,39 @@ test("readableColor preserves compliant colors and steps pale tokens toward fore
   assert.ok(ratio >= 4.5, `expected contrast >= 4.5, got ${ratio}`);
 });
 
-test("typography respects platform defaults, half-pixel lineHeight, and host overrides", () => {
-  resetRnStubState();
+test("typography respects platform defaults, unified font stacks, half-pixel lineHeight, and host overrides", () => {
   const iosType = typography(DARK_THEME, "ios");
   assert.equal(iosType.sm.fontSize, 11.5);
   assert.equal(iosType.sm.lineHeight, 17.5);
+  assert.equal("fontFamily" in iosType.sm, false);
   assert.equal(iosType.base.fontSize, 13);
   assert.equal(iosType.base.lineHeight, 19.5);
   assert.equal(iosType.body.fontSize, 13);
   assert.equal(iosType.inlineCode.fontFamily, "Menlo");
   assert.equal("borderRadius" in iosType.inlineCode, false);
   assert.equal(iosType.code.lineHeight, 18);
+  assert.equal(iosType.mono.fontFamily, "Menlo");
+  assert.equal(iosType.mono.fontSize, 13);
+  assert.equal(iosType.mono.letterSpacing, -0.15);
   assert.equal(iosType.monoSm.fontFamily, "Menlo");
-  assert.equal(iosType.monoSm.fontSize, 11);
-  assert.equal(iosType.monoSm.lineHeight, 15.5);
+  assert.equal(iosType.monoSm.fontSize, 11.5);
+  assert.equal(iosType.monoSm.lineHeight, 16);
+  assert.deepEqual(iosType.monoSm.fontVariant, ["tabular-nums"]);
 
   assert.equal(typography(DARK_THEME, "android").inlineCode.fontFamily, "monospace");
-  assert.equal(typography(DARK_THEME, "web").inlineCode.fontFamily, "ui-monospace, Menlo, monospace");
+  assert.equal("fontFamily" in typography(DARK_THEME, "android").base, false);
 
-  // Falls back to Platform.OS when platform argument is omitted.
-  getRnStubState().platformOS = "ios";
-  assert.equal(typography(DARK_THEME).inlineCode.fontFamily, "Menlo");
+  const webType = typography(DARK_THEME, "web");
+  assert.equal(
+    webType.base.fontFamily,
+    '-apple-system, BlinkMacSystemFont, "SF Pro Text", "Hiragino Sans", "PingFang SC", sans-serif',
+  );
+  assert.equal(
+    webType.inlineCode.fontFamily,
+    '"SF Mono", SFMono-Regular, Menlo, ui-monospace, Consolas, monospace',
+  );
+  // Default platform when omitted is web.
+  assert.equal(typography(DARK_THEME).inlineCode.fontFamily, webType.inlineCode.fontFamily);
 
   // Host typography override takes precedence.
   const themed = {
@@ -148,6 +170,17 @@ test("typography respects platform defaults, half-pixel lineHeight, and host ove
   assert.equal(custom.inlineCode.fontSize, 12);
   assert.equal(custom.inlineCode.fontFamily, "JetBrains Mono");
   assert.equal(custom.code.lineHeight, 17);
+  assert.equal(custom.mono.fontFamily, "JetBrains Mono");
+  assert.equal(custom.monoSm.fontSize, 12);
+
+  // Weight & card spacing constants.
+  assert.deepEqual(fontWeights, { regular: "400", medium: "500", semibold: "600" });
+  assert.deepEqual(cardSpacing, {
+    paddingHorizontal: 12,
+    paddingVertical: 9,
+    compactPaddingVertical: 8,
+    gap: 6,
+  });
 });
 
 test("bgImageStyle emits web backgroundImage/Size and strips url() on native Fabric", () => {

@@ -8,6 +8,8 @@ export {
   type Rgb,
 } from "./color.js";
 export {
+  cardSpacing,
+  fontWeights,
   typography,
   type PluginPlatform,
   type ThemeTypography,

@@ -1,5 +1,5 @@
 import type { PluginTheme } from "@getpaseo/plugin";
-import { Platform, type TextStyle } from "react-native";
+import type { TextStyle } from "react-native";
 
 export type PluginPlatform = "ios" | "android" | "web";
 
@@ -14,19 +14,31 @@ export interface Typography {
   readonly body: TextStyle;
   readonly inlineCode: TextStyle;
   readonly code: TextStyle;
+  readonly mono: TextStyle;
   readonly monoSm: TextStyle;
 }
+
+export const fontWeights = {
+  regular: "400",
+  medium: "500",
+  semibold: "600",
+} as const;
+
+export const cardSpacing = {
+  paddingHorizontal: 12,
+  paddingVertical: 9,
+  compactPaddingVertical: 8,
+  gap: 6,
+} as const;
+
+const UI_FONT_WEB =
+  '-apple-system, BlinkMacSystemFont, "SF Pro Text", "Hiragino Sans", "PingFang SC", sans-serif';
 
 const MONO_FONT: Record<PluginPlatform, string> = {
   ios: "Menlo",
   android: "monospace",
-  web: "ui-monospace, Menlo, monospace",
+  web: '"SF Mono", SFMono-Regular, Menlo, ui-monospace, Consolas, monospace',
 };
-
-function defaultPlatform(): PluginPlatform {
-  if (Platform.OS === "ios" || Platform.OS === "android") return Platform.OS;
-  return "web";
-}
 
 function halfPixelLineHeight(size: number, ratio: number): number {
   return Math.round(size * ratio * 2) / 2;
@@ -38,21 +50,22 @@ function nonEmptyFont(value: string | undefined): string | undefined {
 
 /**
  * Derive consistent text and monospace roles from the host theme's optional `typography`
- * bag, falling back to Paseo-aligned defaults and platform-appropriate monospace stacks.
+ * bag, falling back to Paseo-aligned defaults and platform-appropriate font stacks.
+ *
+ * Pure function with zero `react-native` runtime imports so bare Node/esbuild tests
+ * can import `@astrosheep/paseo-ui/theme` without bundling React Native.
  */
-export function typography(theme: PluginTheme, platform?: PluginPlatform): Typography {
-  const resolvedPlatform = platform ?? defaultPlatform();
+export function typography(theme: PluginTheme, platform: PluginPlatform = "web"): Typography {
   const host = (theme as PluginTheme & { readonly typography?: ThemeTypography }).typography;
   const fontSize = host?.fontSize;
   const fontFamily = host?.fontFamily;
 
-  const uiFont = nonEmptyFont(fontFamily?.ui);
-  const monoFont = nonEmptyFont(fontFamily?.mono) ?? MONO_FONT[resolvedPlatform];
+  const uiFont = nonEmptyFont(fontFamily?.ui) ?? (platform === "web" ? UI_FONT_WEB : undefined);
+  const monoFont = nonEmptyFont(fontFamily?.mono) ?? MONO_FONT[platform];
 
   const smSize = fontSize?.sm ?? 11.5;
   const baseSize = fontSize?.base ?? 13;
   const codeSize = fontSize?.code ?? 13;
-  const monoSmSize = Math.max(10.5, smSize - 0.5);
 
   const makeUiText = (size: number): TextStyle => ({
     fontSize: size,
@@ -74,10 +87,18 @@ export function typography(theme: PluginTheme, platform?: PluginPlatform): Typog
       ...inlineCode,
       lineHeight: halfPixelLineHeight(codeSize, 1.4),
     },
-    monoSm: {
-      fontSize: monoSmSize,
+    mono: {
+      fontSize: baseSize,
       fontFamily: monoFont,
-      lineHeight: halfPixelLineHeight(monoSmSize, 1.4),
+      lineHeight: halfPixelLineHeight(baseSize, 1.4),
+      letterSpacing: -0.15,
+    },
+    monoSm: {
+      fontSize: smSize,
+      fontFamily: monoFont,
+      lineHeight: halfPixelLineHeight(smSize, 1.4),
+      letterSpacing: -0.1,
+      fontVariant: ["tabular-nums"],
     },
   };
 }
