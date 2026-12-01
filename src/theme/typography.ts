@@ -1,5 +1,4 @@
 import type { PluginTheme } from "@getpaseo/plugin";
-import type { TextStyle } from "react-native";
 
 export type PluginPlatform = "ios" | "android" | "web";
 
@@ -8,14 +7,26 @@ export interface ThemeTypography {
   readonly fontFamily?: Partial<Record<"ui" | "mono", string>>;
 }
 
+/**
+ * Narrow structural text style returned by `typography()`. Assignable to React Native's
+ * `TextStyle` across RN versions without coupling consumers to a single `react-native` install.
+ */
+export interface TypographyStyle {
+  fontSize: number;
+  lineHeight?: number;
+  fontFamily?: string;
+  letterSpacing?: number;
+  fontVariant?: ("tabular-nums")[];
+}
+
 export interface Typography {
-  readonly sm: TextStyle;
-  readonly base: TextStyle;
-  readonly body: TextStyle;
-  readonly inlineCode: TextStyle;
-  readonly code: TextStyle;
-  readonly mono: TextStyle;
-  readonly monoSm: TextStyle;
+  readonly sm: TypographyStyle;
+  readonly base: TypographyStyle;
+  readonly body: TypographyStyle;
+  readonly inlineCode: TypographyStyle;
+  readonly code: TypographyStyle;
+  readonly mono: TypographyStyle;
+  readonly monoSm: TypographyStyle;
 }
 
 export const fontWeights = {
@@ -52,8 +63,8 @@ function nonEmptyFont(value: string | undefined): string | undefined {
  * Derive consistent text and monospace roles from the host theme's optional `typography`
  * bag, falling back to Paseo-aligned defaults and platform-appropriate font stacks.
  *
- * Pure function with zero `react-native` runtime imports so bare Node/esbuild tests
- * can import `@astrosheep/paseo-ui/theme` without bundling React Native.
+ * Pure function with zero `react-native` runtime or type imports so bare Node/esbuild tests
+ * and plugins on different React Native minor versions stay completely decoupled.
  */
 export function typography(theme: PluginTheme, platform: PluginPlatform = "web"): Typography {
   const host = (theme as PluginTheme & { readonly typography?: ThemeTypography }).typography;
@@ -67,13 +78,13 @@ export function typography(theme: PluginTheme, platform: PluginPlatform = "web")
   const baseSize = fontSize?.base ?? 13;
   const codeSize = fontSize?.code ?? 13;
 
-  const makeUiText = (size: number): TextStyle => ({
+  const makeUiText = (size: number): TypographyStyle => ({
     fontSize: size,
     lineHeight: halfPixelLineHeight(size, 1.5),
     ...(uiFont !== undefined ? { fontFamily: uiFont } : {}),
   });
 
-  const inlineCode: TextStyle = {
+  const inlineCode: TypographyStyle = {
     fontSize: codeSize,
     fontFamily: monoFont,
   };

@@ -14,8 +14,10 @@ export {
   type PluginPlatform,
   type ThemeTypography,
   type Typography,
+  type TypographyStyle,
 } from "./typography.js";
 export {
   bgImageStyle,
+  type BackgroundImageStyle,
   type BackgroundLayer,
 } from "./surface.js";
