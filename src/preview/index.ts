@@ -1,5 +1,6 @@
 import { existsSync, readdirSync } from "node:fs";
 import { mkdir, writeFile } from "node:fs/promises";
+import { createRequire } from "node:module";
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -125,23 +126,39 @@ const DEFAULT_SDK_STUB = `
 import React from "react";
 export { ScrollView, FlatList, TextInput } from "react-native-web";
 export function Icon({ name, size = 12, color = "currentColor" }) {
-  return React.createElement(
-    "span",
-    {
-      "data-icon": name,
-      style: {
-        display: "inline-flex",
-        alignItems: "center",
-        justifyContent: "center",
-        width: size,
-        height: size,
-        color,
-        fontSize: size,
-        lineHeight: 1,
-      },
-    },
-    name === "Check" ? "\\u2713" : name === "ChevronDown" ? "\\u25be" : name === "ChevronRight" ? "\\u25b8" : "\\u25a1",
-  );
+  const svgProps = {
+    width: size,
+    height: size,
+    viewBox: "0 0 24 24",
+    fill: "none",
+    stroke: color,
+    strokeWidth: "2",
+    strokeLinecap: "round",
+    strokeLinejoin: "round",
+    "data-icon": name,
+    style: { display: "inline-block", flexShrink: 0, verticalAlign: "middle" },
+  };
+  if (name === "ChevronUp") {
+    return React.createElement("svg", svgProps, React.createElement("polyline", { points: "18 15 12 9 6 15" }));
+  }
+  if (name === "ChevronDown") {
+    return React.createElement("svg", svgProps, React.createElement("polyline", { points: "6 9 12 15 18 9" }));
+  }
+  if (name === "ChevronRight") {
+    return React.createElement("svg", svgProps, React.createElement("polyline", { points: "9 18 15 12 9 6" }));
+  }
+  if (name === "Check") {
+    return React.createElement("svg", svgProps, React.createElement("polyline", { points: "20 6 9 17 4 12" }));
+  }
+  if (name === "Copy") {
+    return React.createElement(
+      "svg",
+      svgProps,
+      React.createElement("rect", { x: "9", y: "9", width: "13", height: "13", rx: "2", ry: "2" }),
+      React.createElement("path", { d: "M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" }),
+    );
+  }
+  return React.createElement("svg", svgProps, React.createElement("circle", { cx: "12", cy: "12", r: "4" }));
 }
 export function useToast() {
   return { show() {}, error() {} };
@@ -154,14 +171,25 @@ export function Modal() { return null; }
 Modal.Content = function ModalContent() { return null; };
 `;
 
-async function dynamicImport<T>(specifier: string, installHint: string): Promise<T> {
+async function dynamicImport<T>(
+  specifier: string,
+  resolveDir: string,
+  installHint: string,
+): Promise<T> {
   try {
-    return (await import(specifier)) as T;
-  } catch (error) {
-    const detail = error instanceof Error ? error.message : String(error);
-    throw new Error(
-      `@astrosheep/paseo-ui/preview requires optional dev dependency "${specifier}" (${installHint}): ${detail}`,
-    );
+    const req = createRequire(join(resolveDir, "package.json"));
+    const resolved = req.resolve(specifier);
+    const mod = (await import(pathToFileURL(resolved).href)) as Record<string, unknown>;
+    return (mod.default && typeof mod.default === "object" ? { ...mod.default, ...mod } : mod) as T;
+  } catch {
+    try {
+      return (await import(specifier)) as T;
+    } catch (error) {
+      const detail = error instanceof Error ? error.message : String(error);
+      throw new Error(
+        `@astrosheep/paseo-ui/preview requires optional dev dependency "${specifier}" (${installHint}): ${detail}`,
+      );
+    }
   }
 }
 
@@ -214,9 +242,12 @@ export async function renderPaseoPreview(
     throw new Error("renderPaseoPreview accepts either fixtureSource or entryFile, not both");
   }
 
+  const resolveDir = resolve(options.resolveDir);
+  const outDir = resolve(options.outDir);
+
   const esbuild = await dynamicImport<{
     build: (config: Record<string, unknown>) => Promise<unknown>;
-  }>("esbuild", "install esbuild as a devDependency in your plugin");
+  }>("esbuild", resolveDir, "install esbuild as a devDependency in your plugin");
 
   const playwright = await dynamicImport<{
     chromium: {
@@ -230,14 +261,13 @@ export async function renderPaseoPreview(
         close: () => Promise<void>;
       }>;
     };
-  }>("playwright-core", "install playwright-core as a devDependency in your plugin");
+  }>("playwright-core", resolveDir, "install playwright-core as a devDependency in your plugin");
 
-  const outDir = resolve(options.outDir);
-  const resolveDir = resolve(options.resolveDir);
   await mkdir(outDir, { recursive: true });
 
   const bundlePath = join(outDir, "preview.bundle.js");
   await esbuild.build({
+    absWorkingDir: resolveDir,
     ...(options.entryFile
       ? { entryPoints: [resolve(options.entryFile)] }
       : {

@@ -69,7 +69,7 @@ function textOf(node: unknown): string {
   return String(node);
 }
 
-test("createMarkdownStyles enforces square inlineCode (no borderRadius) and applies overrides", () => {
+test("createMarkdownStyles enforces square inlineCode (no borderRadius), optional color inheritance, and overrides", () => {
   const type = typography(THEME, "ios");
   const styles = createMarkdownStyles(TOKENS, type, {
     quote: { borderLeftWidth: 2, borderLeftColor: "#ff0000" },
@@ -78,6 +78,24 @@ test("createMarkdownStyles enforces square inlineCode (no borderRadius) and appl
   assert.equal(styles.inlineCode.backgroundColor, TOKENS.inlineCodeBg);
   assert.equal(styles.quote.borderLeftWidth, 2);
   assert.equal(styles.block.gap, 8);
+
+  // Omitting strong/em/code allows nested inline runs to inherit parent Text color (e.g. green diffs).
+  const inherited = createMarkdownStyles(
+    {
+      text: TOKENS.text,
+      muted: TOKENS.muted,
+      heading: TOKENS.heading,
+      link: TOKENS.link,
+      inlineCodeBg: TOKENS.inlineCodeBg,
+      codeBg: TOKENS.codeBg,
+      border: TOKENS.border,
+    },
+    type,
+  );
+  assert.equal("color" in inherited.strong, false);
+  assert.equal("color" in inherited.em, false);
+  assert.equal("color" in inherited.inlineCode, false);
+  assert.equal(inherited.codeText.color, TOKENS.text);
 });
 
 test("inline nesting, entities, br, and empty-alt images render cleanly", () => {

@@ -6,6 +6,8 @@ import {
   bgImageStyle,
   cardSpacing,
   fontWeights,
+  hairlineWidth,
+  hitSlop,
   isDarkTheme,
   luminance,
   mixColor,
@@ -122,21 +124,24 @@ test("readableColor preserves compliant colors and steps pale tokens toward fore
 test("typography respects platform defaults, unified font stacks, half-pixel lineHeight, and host overrides", () => {
   const iosType = typography(DARK_THEME, "ios");
   assert.equal(iosType.sm.fontSize, 11.5);
-  assert.equal(iosType.sm.lineHeight, 17.5);
+  assert.equal(iosType.sm.lineHeight, 16);
   assert.equal("fontFamily" in iosType.sm, false);
   assert.equal(iosType.base.fontSize, 13);
   assert.equal(iosType.base.lineHeight, 19.5);
   assert.equal(iosType.body.fontSize, 13);
+  assert.equal(iosType.body.lineHeight, 19.5);
+  assert.equal(iosType.inlineCode.fontSize, 12);
   assert.equal(iosType.inlineCode.fontFamily, "Menlo");
   assert.equal("borderRadius" in iosType.inlineCode, false);
-  assert.equal(iosType.code.lineHeight, 18);
+  assert.equal(iosType.code.lineHeight, 17.5);
   assert.equal(iosType.mono.fontFamily, "Menlo");
-  assert.equal(iosType.mono.fontSize, 13);
+  assert.equal(iosType.mono.fontSize, 12);
   assert.equal(iosType.mono.letterSpacing, -0.15);
   assert.equal(iosType.monoSm.fontFamily, "Menlo");
-  assert.equal(iosType.monoSm.fontSize, 11.5);
-  assert.equal(iosType.monoSm.lineHeight, 16);
+  assert.equal(iosType.monoSm.fontSize, 11);
+  assert.equal(iosType.monoSm.lineHeight, 15.5);
   assert.deepEqual(iosType.monoSm.fontVariant, ["tabular-nums"]);
+  assert.deepEqual(iosType.codeSm, iosType.monoSm);
 
   assert.equal(typography(DARK_THEME, "android").inlineCode.fontFamily, "monospace");
   assert.equal("fontFamily" in typography(DARK_THEME, "android").base, false);
@@ -153,7 +158,7 @@ test("typography respects platform defaults, unified font stacks, half-pixel lin
   // Default platform when omitted is web.
   assert.equal(typography(DARK_THEME).inlineCode.fontFamily, webType.inlineCode.fontFamily);
 
-  // Host typography override takes precedence.
+  // Host typography override: body follows base (14px), mono/code follow code (12px).
   const themed = {
     ...DARK_THEME,
     typography: {
@@ -163,18 +168,23 @@ test("typography respects platform defaults, unified font stacks, half-pixel lin
   };
   const custom = typography(themed, "web");
   assert.equal(custom.sm.fontSize, 12);
-  assert.equal(custom.sm.lineHeight, 18);
+  assert.equal(custom.sm.lineHeight, 17);
   assert.equal(custom.base.fontSize, 14);
   assert.equal(custom.base.lineHeight, 21);
+  assert.equal(custom.body.fontSize, 14);
+  assert.equal(custom.body.lineHeight, 21);
   assert.equal(custom.base.fontFamily, "Inter");
   assert.equal(custom.inlineCode.fontSize, 12);
   assert.equal(custom.inlineCode.fontFamily, "JetBrains Mono");
-  assert.equal(custom.code.lineHeight, 17);
+  assert.equal(custom.code.lineHeight, 17.5);
+  assert.equal(custom.mono.fontSize, 12);
   assert.equal(custom.mono.fontFamily, "JetBrains Mono");
-  assert.equal(custom.monoSm.fontSize, 12);
+  assert.equal(custom.monoSm.fontSize, 11.5);
 
-  // Weight & card spacing constants.
+  // Weight, hairline, hitSlop & card spacing constants.
   assert.deepEqual(fontWeights, { regular: "400", medium: "500", semibold: "600" });
+  assert.equal(hairlineWidth, 0.5);
+  assert.deepEqual(hitSlop, { top: 8, bottom: 8, left: 6, right: 6 });
   assert.deepEqual(cardSpacing, {
     paddingHorizontal: 12,
     paddingVertical: 9,

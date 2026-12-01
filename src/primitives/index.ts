@@ -1,4 +1,8 @@
 export {
+  CollapsibleFadeBox,
+  type CollapsibleFadeBoxProps,
+} from "./collapsible-fade-box.js";
+export {
   CopyButton,
   useCopyFeedback,
   type CopyButtonProps,

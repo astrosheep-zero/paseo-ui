@@ -27,6 +27,7 @@ export interface Typography {
   readonly code: TypographyStyle;
   readonly mono: TypographyStyle;
   readonly monoSm: TypographyStyle;
+  readonly codeSm: TypographyStyle;
 }
 
 export const fontWeights = {
@@ -40,6 +41,15 @@ export const cardSpacing = {
   paddingVertical: 9,
   compactPaddingVertical: 8,
   gap: 6,
+} as const;
+
+export const hairlineWidth = 0.5;
+
+export const hitSlop = {
+  top: 8,
+  bottom: 8,
+  left: 6,
+  right: 6,
 } as const;
 
 const UI_FONT_WEB =
@@ -63,6 +73,12 @@ function nonEmptyFont(value: string | undefined): string | undefined {
  * Derive consistent text and monospace roles from the host theme's optional `typography`
  * bag, falling back to Paseo-aligned defaults and platform-appropriate font stacks.
  *
+ * Semantic hierarchy:
+ * - `base` / `body`: primary reading prose (follows `host.fontSize.base`)
+ * - `sm`: metadata, timestamps, eyebrows, badges (follows `host.fontSize.sm`)
+ * - `code` / `mono` / `inlineCode`: commands, verbs, structured rows, code (follows `host.fontSize.code`)
+ * - `monoSm` / `codeSm`: compact tabular monospace for refs, badges, and copy controls
+ *
  * Pure function with zero `react-native` runtime or type imports so bare Node/esbuild tests
  * and plugins on different React Native minor versions stay completely decoupled.
  */
@@ -76,11 +92,12 @@ export function typography(theme: PluginTheme, platform: PluginPlatform = "web")
 
   const smSize = fontSize?.sm ?? 11.5;
   const baseSize = fontSize?.base ?? 13;
-  const codeSize = fontSize?.code ?? 13;
+  const codeSize = fontSize?.code ?? 12;
+  const monoSmSize = Math.max(10.5, smSize - 0.5);
 
-  const makeUiText = (size: number): TypographyStyle => ({
+  const makeUiText = (size: number, ratio = 1.5): TypographyStyle => ({
     fontSize: size,
-    lineHeight: halfPixelLineHeight(size, 1.5),
+    lineHeight: halfPixelLineHeight(size, ratio),
     ...(uiFont !== undefined ? { fontFamily: uiFont } : {}),
   });
 
@@ -89,27 +106,31 @@ export function typography(theme: PluginTheme, platform: PluginPlatform = "web")
     fontFamily: monoFont,
   };
 
+  const base = makeUiText(baseSize, 1.5);
+  const monoSm: TypographyStyle = {
+    fontSize: monoSmSize,
+    fontFamily: monoFont,
+    lineHeight: halfPixelLineHeight(monoSmSize, 1.4),
+    letterSpacing: -0.1,
+    fontVariant: ["tabular-nums"],
+  };
+
   return {
-    sm: makeUiText(smSize),
-    base: makeUiText(baseSize),
-    body: makeUiText(codeSize),
+    sm: makeUiText(smSize, 1.4),
+    base,
+    body: { ...base },
     inlineCode,
     code: {
       ...inlineCode,
-      lineHeight: halfPixelLineHeight(codeSize, 1.4),
+      lineHeight: halfPixelLineHeight(codeSize, 1.45),
     },
     mono: {
-      fontSize: baseSize,
+      fontSize: codeSize,
       fontFamily: monoFont,
-      lineHeight: halfPixelLineHeight(baseSize, 1.4),
+      lineHeight: halfPixelLineHeight(codeSize, 1.45),
       letterSpacing: -0.15,
     },
-    monoSm: {
-      fontSize: smSize,
-      fontFamily: monoFont,
-      lineHeight: halfPixelLineHeight(smSize, 1.4),
-      letterSpacing: -0.1,
-      fontVariant: ["tabular-nums"],
-    },
+    monoSm,
+    codeSm: { ...monoSm },
   };
 }

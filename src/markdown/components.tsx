@@ -1,17 +1,20 @@
 import { useMemo } from "react";
 import { Text, View, type TextStyle, type ViewStyle } from "react-native";
 import { Lexer, lexer } from "marked";
-import { withAlpha, type Typography } from "../theme/index.js";
+import { hairlineWidth, withAlpha, type Typography } from "../theme/index.js";
 import { renderBlocks, renderInlines, type MarkdownStyles } from "./core.js";
 
 export interface MarkdownTokens {
   readonly text: string;
   readonly muted: string;
   readonly heading: string;
-  readonly strong: string;
-  readonly em: string;
+  /** Optional explicit color for bold runs; omit to inherit parent text color. */
+  readonly strong?: string;
+  /** Optional explicit color for italic runs; omit to inherit parent text color. */
+  readonly em?: string;
   readonly link: string;
-  readonly code: string;
+  /** Optional explicit color for inline code & code blocks; omit to inherit parent text color on inlineCode. */
+  readonly code?: string;
   readonly inlineCodeBg: string;
   readonly codeBg: string;
   readonly border: string;
@@ -27,13 +30,13 @@ export function createMarkdownStyles(
   type: Typography,
   overrides?: Partial<MarkdownStyles>,
 ): MarkdownStyleSheet {
-  const hairline = { borderColor: tokens.border, borderWidth: 0.5 };
+  const hairline = { borderColor: tokens.border, borderWidth: hairlineWidth };
   const base: MarkdownStyleSheet = {
     block: { gap: 8 },
     text: { ...type.body, color: tokens.text },
     heading: { ...type.base, fontWeight: "600", color: tokens.heading, letterSpacing: -0.1 },
-    strong: { fontWeight: "600", color: tokens.strong },
-    em: { fontStyle: "italic", color: tokens.em },
+    strong: { fontWeight: "600", ...(tokens.strong !== undefined ? { color: tokens.strong } : {}) },
+    em: { fontStyle: "italic", ...(tokens.em !== undefined ? { color: tokens.em } : {}) },
     del: { color: tokens.muted, textDecorationLine: "line-through" },
     link: {
       color: tokens.link,
@@ -41,10 +44,14 @@ export function createMarkdownStyles(
       textDecorationColor: withAlpha(tokens.link, 0.4),
     },
     // No borderRadius: a rounded background on nested Text paints a wrapped slab on iOS Fabric.
-    inlineCode: { ...type.inlineCode, color: tokens.code, backgroundColor: tokens.inlineCodeBg },
+    inlineCode: {
+      ...type.inlineCode,
+      ...(tokens.code !== undefined ? { color: tokens.code } : {}),
+      backgroundColor: tokens.inlineCodeBg,
+    },
     codeBlock: { ...hairline, backgroundColor: tokens.codeBg, borderRadius: 4 },
     codeContent: { paddingHorizontal: 10, paddingVertical: 8 },
-    codeText: { ...type.code, color: tokens.code },
+    codeText: { ...type.code, color: tokens.code ?? tokens.text },
     quote: {
       borderLeftWidth: 1,
       borderLeftColor: tokens.quoteBorder ?? tokens.border,
@@ -56,7 +63,7 @@ export function createMarkdownStyles(
       gap: 6,
     },
     quoteText: { color: tokens.muted },
-    separator: { height: 0.5, backgroundColor: tokens.border, marginVertical: 4 },
+    separator: { height: hairlineWidth, backgroundColor: tokens.border, marginVertical: 4 },
     list: { gap: 4 },
     listRow: { flexDirection: "row" },
     bullet: {
@@ -70,7 +77,7 @@ export function createMarkdownStyles(
     listItem: { flex: 1, gap: 4 },
     table: { ...hairline, borderRadius: 4, overflow: "hidden" },
     tableHead: { backgroundColor: tokens.tableHeadBg ?? tokens.codeBg },
-    tableRow: { flexDirection: "row", borderTopWidth: 0.5, borderTopColor: tokens.border },
+    tableRow: { flexDirection: "row", borderTopWidth: hairlineWidth, borderTopColor: tokens.border },
     tableCell: { paddingVertical: 4, paddingHorizontal: 8 },
   };
 

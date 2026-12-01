@@ -77,6 +77,7 @@ import {
   renderBlocks,
 } from "@astrosheep/paseo-ui/markdown";
 import {
+  CollapsibleFadeBox,
   CopyButton,
   DisclosureRow,
   InsetScrollBox,
@@ -119,6 +120,7 @@ export function runClientProbe(theme: PluginTheme) {
       MarkdownBlock: typeof MarkdownBlock,
       MarkdownInline: typeof MarkdownInline,
       renderBlocks: typeof renderBlocks,
+      CollapsibleFadeBox: typeof CollapsibleFadeBox,
       CopyButton: typeof CopyButton,
       DisclosureRow: typeof DisclosureRow,
       InsetScrollBox: typeof InsetScrollBox,
@@ -215,6 +217,7 @@ export function runClientProbe(theme: PluginTheme) {
       MarkdownBlock: "function",
       MarkdownInline: "function",
       renderBlocks: "function",
+      CollapsibleFadeBox: "function",
       CopyButton: "function",
       DisclosureRow: "function",
       InsetScrollBox: "function",

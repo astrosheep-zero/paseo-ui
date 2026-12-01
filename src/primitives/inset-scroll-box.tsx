@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { View } from "react-native";
 import { ScrollView } from "@getpaseo/plugin/client/ui";
+import { hairlineWidth } from "../theme/index.js";
 
 export interface InsetScrollBoxProps {
   readonly maxHeight: number;
@@ -9,6 +10,8 @@ export interface InsetScrollBoxProps {
   readonly borderRadius?: number;
   readonly paddingHorizontal?: number;
   readonly paddingVertical?: number;
+  /** Enable horizontal scrolling inside the bounded box (e.g. for raw commands/logs on compact screens). */
+  readonly horizontal?: boolean;
   readonly children: ReactNode;
 }
 
@@ -19,6 +22,7 @@ export function InsetScrollBox({
   borderRadius = 4,
   paddingHorizontal = 8,
   paddingVertical = 6,
+  horizontal = false,
   children,
 }: InsetScrollBoxProps) {
   return (
@@ -27,13 +31,21 @@ export function InsetScrollBox({
         maxHeight,
         backgroundColor,
         borderColor,
-        borderWidth: 0.5,
+        borderWidth: hairlineWidth,
         borderRadius,
         paddingHorizontal,
         paddingVertical,
       }}
     >
-      <ScrollView nestedScrollEnabled>{children}</ScrollView>
+      <ScrollView nestedScrollEnabled>
+        {horizontal ? (
+          <ScrollView horizontal nestedScrollEnabled>
+            {children}
+          </ScrollView>
+        ) : (
+          children
+        )}
+      </ScrollView>
     </View>
   );
 }

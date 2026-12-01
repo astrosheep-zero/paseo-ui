@@ -10,6 +10,8 @@ export {
 export {
   cardSpacing,
   fontWeights,
+  hairlineWidth,
+  hitSlop,
   typography,
   type PluginPlatform,
   type ThemeTypography,

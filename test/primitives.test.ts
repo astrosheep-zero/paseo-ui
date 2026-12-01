@@ -8,6 +8,7 @@ import { getRnStubState, installRnHostStubs, resetRnStubState } from "./helpers/
 installRnHostStubs();
 
 const {
+  CollapsibleFadeBox,
   CopyButton,
   DisclosureRow,
   InsetScrollBox,
@@ -90,6 +91,19 @@ test("InsetScrollBox wraps children in a bounded container with nestedScrollEnab
   const scroll = tree.props?.children as ElementNode;
   assert.equal(scroll.type, "PaseoScrollView");
   assert.equal(scroll.props?.nestedScrollEnabled, true);
+
+  const horizontalTree = InsetScrollBox({
+    maxHeight: 200,
+    backgroundColor: "#111",
+    borderColor: "#333",
+    horizontal: true,
+    children: React.createElement("Text", null, "long command line"),
+  }) as unknown as ElementNode;
+  const outerScroll = horizontalTree.props?.children as ElementNode;
+  const innerScroll = outerScroll.props?.children as ElementNode;
+  assert.equal(innerScroll.type, "PaseoScrollView");
+  assert.equal(innerScroll.props?.horizontal, true);
+  assert.equal(typeof CollapsibleFadeBox, "function");
 });
 
 test("DisclosureRow exposes accessible button semantics and toggles child visibility", () => {
