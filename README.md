@@ -1,0 +1,24 @@
+# @astrosheep/paseo-ui
+
+Shared React Native UI foundations, Markdown renderer, thin interaction primitives, cross-provider tool envelope extraction, and visual preview helpers for Paseo plugins.
+
+This package intentionally owns shared mechanics only. Each plugin retains its own visual material, palette identity, and card chrome.
+
+## Subpath Exports
+
+| Subpath | Runtime target | Purpose |
+| --- | --- | --- |
+| `@astrosheep/paseo-ui/theme` | Paseo `client/` | Color parsing/contrast/blending (`parseRgb`, `luminance`, `isDarkTheme`, `withAlpha`, `mixColor`, `readableColor`), host-aligned `typography(theme, platform?)`, and Fabric-safe `bgImageStyle(platform, layers)`. |
+| `@astrosheep/paseo-ui/markdown` | Paseo `client/` | Consolidated `renderBlocks`, `renderInlines`, `createMarkdownStyles`, `<MarkdownBlock />`, and `<MarkdownInline />` (depends on `marked`; isolated to this subpath). |
+| `@astrosheep/paseo-ui/primitives` | Paseo `client/` | Thin theme-driven primitives: `useCopyFeedback`, `<CopyButton />`, `<InsetScrollBox />`, and `<DisclosureRow />`. |
+| `@astrosheep/paseo-ui/envelope` | Paseo `shared/`, `client/`, `server/`, Node | Pure TypeScript tool prefix normalization and Pi/Claude/Codex tool envelope extraction (`stripToolPrefix`, `extractTextBlocks`, `extractToolEnvelope`, `extractDiagnosticLine`). Zero React, React Native, `marked`, or `@getpaseo/plugin/*` imports. |
+| `@astrosheep/paseo-ui/preview` | Node dev scripts only | Default Paseo dark/light theme tokens (`PASEO_PREVIEW_THEMES`) and optional `esbuild` + `playwright-core` visual preview runner (`renderPaseoPreview`). Never import from plugin runtime code. |
+
+## Verification
+
+```bash
+npm ci --ignore-scripts --prefer-offline
+npm run build
+npm run typecheck
+npm test
+```
