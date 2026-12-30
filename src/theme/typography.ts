@@ -2,8 +2,15 @@ import type { PluginTheme } from "@getpaseo/plugin";
 
 export type PluginPlatform = "ios" | "android" | "web";
 
+export interface ThemeFontSize {
+  readonly sm?: number;
+  readonly base?: number;
+  readonly content?: number;
+  readonly code?: number;
+}
+
 export interface ThemeTypography {
-  readonly fontSize?: Partial<Record<"sm" | "base" | "code", number>>;
+  readonly fontSize?: ThemeFontSize;
   readonly fontFamily?: Partial<Record<"ui" | "mono", string>>;
 }
 
@@ -41,6 +48,13 @@ export const cardSpacing = {
   paddingVertical: 9,
   compactPaddingVertical: 8,
   gap: 6,
+  /** Bottom spacing below boxed timeline cards (Paseo 0.23+ sets gapBelow=0 between work items). */
+  marginBottom: 8,
+} as const;
+
+/** Bottom spacing below compact row-style timeline items (matches Paseo ExpandableBadge). */
+export const rowSpacing = {
+  marginBottom: 4,
 } as const;
 
 export const hairlineWidth = 0.5;
@@ -83,15 +97,19 @@ function nonEmptyFont(value: string | undefined): string | undefined {
  * and plugins on different React Native minor versions stay completely decoupled.
  */
 export function typography(theme: PluginTheme, platform: PluginPlatform = "web"): Typography {
-  const host = (theme as PluginTheme & { readonly typography?: ThemeTypography }).typography;
-  const fontSize = host?.fontSize;
-  const fontFamily = host?.fontFamily;
+  const extended = theme as PluginTheme & {
+    readonly fontSize?: ThemeFontSize;
+    readonly typography?: ThemeTypography;
+  };
+  // Paseo 0.23+ passes scaled sizes directly on `theme.fontSize`; keep `theme.typography?.fontSize` for legacy hosts.
+  const fontSize = extended.fontSize ?? extended.typography?.fontSize;
+  const fontFamily = extended.typography?.fontFamily;
 
   const uiFont = nonEmptyFont(fontFamily?.ui) ?? (platform === "web" ? UI_FONT_WEB : undefined);
   const monoFont = nonEmptyFont(fontFamily?.mono) ?? MONO_FONT[platform];
 
-  const smSize = fontSize?.sm ?? 11.5;
-  const baseSize = fontSize?.base ?? 13;
+  const smSize = fontSize?.sm ?? 12;
+  const baseSize = fontSize?.base ?? 14;
   const codeSize = fontSize?.code ?? 12;
   const monoSmSize = Math.max(10.5, smSize - 0.5);
 
