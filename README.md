@@ -12,7 +12,10 @@ This package intentionally owns shared mechanics only. Each plugin retains its o
 | `@astrosheep/paseo-ui/markdown` | Paseo `client/` | Consolidated `renderBlocks`, `renderInlines`, `createMarkdownStyles` (with `prose?: "sm" \| "base" \| "content"` and optional `strong`/`em`/`code` colors for parent-color inheritance), `<MarkdownBlock />`, and `<MarkdownInline />` (depends on `marked`; isolated to this subpath). |
 | `@astrosheep/paseo-ui/primitives` | Paseo `client/` | Thin theme-driven primitives: `useCopyFeedback`, `<CopyButton />`, `<InsetScrollBox />` (optional `horizontal`), `<DisclosureRow />` (touch-safe `hitSlop`), and `<CollapsibleFadeBox />` (cross-platform bottom surface fade + overflow hint). |
 | `@astrosheep/paseo-ui/envelope` | Paseo `shared/`, `client/`, `server/`, Node | Pure TypeScript tool prefix normalization and Pi/Claude/Codex tool envelope extraction (`stripToolPrefix`, `extractTextBlocks`, `extractToolEnvelope`, `extractDiagnosticLine`). Zero React, React Native, `marked`, or `@getpaseo/plugin/*` imports. |
+| `@astrosheep/paseo-ui/shell-command` | Paseo `shared/`, `client/`, `server/`, Node ESM | Zero-dependency shell command parser. `extractCommandInvocations` accepts shell text or argv and returns `ExtractedCommandInvocation` entries with `ShellArg` metadata. `extractCommandHeadline` produces a compact display label from shell text. |
 | `@astrosheep/paseo-ui/preview` | Node dev scripts only | Default Paseo dark/light theme tokens (`PASEO_PREVIEW_THEMES`) and optional `esbuild` + `playwright-core` visual preview runner (`renderPaseoPreview`). Never import from plugin runtime code. |
+
+The shell parser is for display and telemetry, not for predicting execution, enforcing permissions, or re-running commands.
 
 ## Verification
 
