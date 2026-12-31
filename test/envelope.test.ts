@@ -21,8 +21,10 @@ test("envelope has zero imports from react, react-native, marked, @getpaseo/plug
   }
 });
 
-test("stripToolPrefix handles mcp__, _, ., and / prefixes case-sensitively", () => {
+test("stripToolPrefix handles mcp__, mcp_, _, ., and / prefixes case-sensitively", () => {
   assert.equal(stripToolPrefix("mcp__keiyaku__spawn", "keiyaku"), "spawn");
+  assert.equal(stripToolPrefix("mcp_keiyaku_tools_kanshi", "keiyaku_tools"), "kanshi");
+  assert.equal(stripToolPrefix("mcp_keiyaku_tools_debt_add", "keiyaku_tools"), "debt_add");
   assert.equal(stripToolPrefix("keiyaku_verify", "keiyaku"), "verify");
   assert.equal(stripToolPrefix("keiyaku.debt.add", "keiyaku"), "debt.add");
   assert.equal(stripToolPrefix("keiyaku/status", "keiyaku"), "status");
@@ -31,6 +33,8 @@ test("stripToolPrefix handles mcp__, _, ., and / prefixes case-sensitively", () 
   // Case-sensitive on prefix; rejects wrong namespace or empty suffix.
   assert.equal(stripToolPrefix("KEIYAKU_spawn", "keiyaku"), null);
   assert.equal(stripToolPrefix("mcp__other__spawn", "keiyaku"), null);
+  assert.equal(stripToolPrefix("mcp_other_spawn", "keiyaku"), null);
+  assert.equal(stripToolPrefix("mcp_keiyaku_tools_", "keiyaku_tools"), null);
   assert.equal(stripToolPrefix("keiyaku_", "keiyaku"), null);
   assert.equal(stripToolPrefix("spawn", "keiyaku"), null);
   assert.equal(stripToolPrefix("keiyaku_spawn", ""), null);

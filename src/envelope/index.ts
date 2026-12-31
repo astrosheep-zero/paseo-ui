@@ -30,7 +30,7 @@ function tryParseJsonObject(text: string): Record<string, unknown> | undefined {
 }
 
 /**
- * Strip `mcp__<ns>__`, `<ns>_`, `<ns>.`, or `<ns>/` (case-sensitive on prefix)
+ * Strip `mcp__<ns>__`, `mcp_<ns>_`, `<ns>_`, `<ns>.`, or `<ns>/` (case-sensitive on prefix)
  * and return the non-empty suffix, or `null` if unmatched.
  */
 export function stripToolPrefix(rawName: string, namespace: string): string | null {
@@ -38,6 +38,7 @@ export function stripToolPrefix(rawName: string, namespace: string): string | nu
   const trimmed = rawName.trim();
   const prefixes = [
     `mcp__${namespace}__`,
+    `mcp_${namespace}_`,
     `${namespace}_`,
     `${namespace}.`,
     `${namespace}/`,
