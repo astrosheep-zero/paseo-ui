@@ -23,18 +23,22 @@ export interface MarkdownTokens {
   readonly tableHeadBg?: string;
 }
 
+export type MarkdownProse = "sm" | "base" | "content";
 export type MarkdownStyleSheet = MarkdownStyles & { block: ViewStyle };
 
 export function createMarkdownStyles(
   tokens: MarkdownTokens,
   type: Typography,
   overrides?: Partial<MarkdownStyles>,
+  prose: MarkdownProse = "base",
 ): MarkdownStyleSheet {
   const hairline = { borderColor: tokens.border, borderWidth: hairlineWidth };
+  const proseStyle = type[prose];
+  const headingStyle = prose === "content" ? type.lg : prose === "sm" ? type.sm : type.base;
   const base: MarkdownStyleSheet = {
     block: { gap: 8 },
-    text: { ...type.body, color: tokens.text },
-    heading: { ...type.base, fontWeight: "600", color: tokens.heading, letterSpacing: -0.1 },
+    text: { ...proseStyle, color: tokens.text },
+    heading: { ...headingStyle, fontWeight: "600", color: tokens.heading, letterSpacing: -0.1 },
     strong: { fontWeight: "600", ...(tokens.strong !== undefined ? { color: tokens.strong } : {}) },
     em: { fontStyle: "italic", ...(tokens.em !== undefined ? { color: tokens.em } : {}) },
     del: { color: tokens.muted, textDecorationLine: "line-through" },
@@ -67,7 +71,7 @@ export function createMarkdownStyles(
     list: { gap: 4 },
     listRow: { flexDirection: "row" },
     bullet: {
-      ...type.body,
+      ...proseStyle,
       color: tokens.muted,
       minWidth: 18,
       paddingRight: 6,
@@ -92,6 +96,7 @@ export interface MarkdownBlockProps {
   readonly text: string;
   readonly tokens: MarkdownTokens;
   readonly type: Typography;
+  readonly prose?: MarkdownProse;
   readonly openLinks?: boolean;
   readonly overrides?: Partial<MarkdownStyles>;
   readonly textStyle?: TextStyle;
@@ -101,13 +106,14 @@ export function MarkdownBlock({
   text,
   tokens,
   type,
+  prose = "base",
   openLinks = true,
   overrides,
   textStyle,
 }: MarkdownBlockProps) {
   const styles = useMemo(
-    () => createMarkdownStyles(tokens, type, overrides),
-    [tokens, type, overrides],
+    () => createMarkdownStyles(tokens, type, overrides, prose),
+    [tokens, type, overrides, prose],
   );
   const parsed = useMemo(() => lexer(text), [text]);
   return <View style={styles.block}>{renderBlocks(parsed, styles, "md", textStyle, openLinks)}</View>;
@@ -117,6 +123,7 @@ export interface MarkdownInlineProps {
   readonly text: string;
   readonly tokens: MarkdownTokens;
   readonly type: Typography;
+  readonly prose?: MarkdownProse;
   readonly color?: string;
   readonly numberOfLines?: number;
   readonly openLinks?: boolean;
@@ -127,14 +134,15 @@ export function MarkdownInline({
   text,
   tokens,
   type,
+  prose = "base",
   color,
   numberOfLines,
   openLinks = false,
   overrides,
 }: MarkdownInlineProps) {
   const styles = useMemo(
-    () => createMarkdownStyles(tokens, type, overrides),
-    [tokens, type, overrides],
+    () => createMarkdownStyles(tokens, type, overrides, prose),
+    [tokens, type, overrides, prose],
   );
   const parsed = useMemo(() => Lexer.lexInline(text), [text]);
   return (

@@ -2,17 +2,32 @@ import type { PluginTheme } from "@getpaseo/plugin";
 
 export type PluginPlatform = "ios" | "android" | "web";
 
+/** Matches Paseo 0.23+ `PluginFontSizes` (scaled by Settings > Appearance). */
 export interface ThemeFontSize {
   readonly sm?: number;
   readonly base?: number;
+  readonly lg?: number;
+  readonly xl?: number;
+  readonly "2xl"?: number;
+  readonly "3xl"?: number;
+  readonly "4xl"?: number;
   readonly content?: number;
   readonly code?: number;
 }
 
-export interface ThemeTypography {
-  readonly fontSize?: ThemeFontSize;
-  readonly fontFamily?: Partial<Record<"ui" | "mono", string>>;
-}
+export type FontSizeScale = Required<ThemeFontSize>;
+
+export const DEFAULT_FONT_SIZES: FontSizeScale = {
+  sm: 12,
+  base: 14,
+  lg: 16,
+  xl: 18,
+  "2xl": 20,
+  "3xl": 22,
+  "4xl": 26,
+  content: 15,
+  code: 12,
+};
 
 /**
  * Narrow structural text style returned by `typography()`. Assignable to React Native's
@@ -27,14 +42,19 @@ export interface TypographyStyle {
 }
 
 export interface Typography {
+  readonly fontSize: FontSizeScale;
   readonly sm: TypographyStyle;
   readonly base: TypographyStyle;
-  readonly body: TypographyStyle;
+  readonly lg: TypographyStyle;
+  readonly xl: TypographyStyle;
+  readonly "2xl": TypographyStyle;
+  readonly "3xl": TypographyStyle;
+  readonly "4xl": TypographyStyle;
+  readonly content: TypographyStyle;
   readonly inlineCode: TypographyStyle;
   readonly code: TypographyStyle;
   readonly mono: TypographyStyle;
   readonly monoSm: TypographyStyle;
-  readonly codeSm: TypographyStyle;
 }
 
 export const fontWeights = {
@@ -79,76 +99,70 @@ function halfPixelLineHeight(size: number, ratio: number): number {
   return Math.round(size * ratio * 2) / 2;
 }
 
-function nonEmptyFont(value: string | undefined): string | undefined {
-  return typeof value === "string" && value.trim().length > 0 ? value : undefined;
+/** Resolve all Paseo `PluginFontSizes` from `theme.fontSize` with Paseo default fallbacks. */
+export function fontSizes(theme: PluginTheme): FontSizeScale {
+  const host = (theme as PluginTheme & { readonly fontSize?: ThemeFontSize }).fontSize;
+  return {
+    sm: host?.sm ?? DEFAULT_FONT_SIZES.sm,
+    base: host?.base ?? DEFAULT_FONT_SIZES.base,
+    lg: host?.lg ?? DEFAULT_FONT_SIZES.lg,
+    xl: host?.xl ?? DEFAULT_FONT_SIZES.xl,
+    "2xl": host?.["2xl"] ?? DEFAULT_FONT_SIZES["2xl"],
+    "3xl": host?.["3xl"] ?? DEFAULT_FONT_SIZES["3xl"],
+    "4xl": host?.["4xl"] ?? DEFAULT_FONT_SIZES["4xl"],
+    content: host?.content ?? DEFAULT_FONT_SIZES.content,
+    code: host?.code ?? DEFAULT_FONT_SIZES.code,
+  };
 }
 
 /**
- * Derive consistent text and monospace roles from the host theme's optional `typography`
- * bag, falling back to Paseo-aligned defaults and platform-appropriate font stacks.
- *
- * Semantic hierarchy:
- * - `base` / `body`: primary reading prose (follows `host.fontSize.base`)
- * - `sm`: metadata, timestamps, eyebrows, badges (follows `host.fontSize.sm`)
- * - `code` / `mono` / `inlineCode`: commands, verbs, structured rows, code (follows `host.fontSize.code`)
- * - `monoSm` / `codeSm`: compact tabular monospace for refs, badges, and copy controls
- *
- * Pure function with zero `react-native` runtime or type imports so bare Node/esbuild tests
- * and plugins on different React Native minor versions stay completely decoupled.
+ * Derive ready-to-spread text and monospace styles for every Paseo `PluginFontSizes` tier.
+ * Pure function with zero `react-native` runtime or type imports.
  */
 export function typography(theme: PluginTheme, platform: PluginPlatform = "web"): Typography {
-  const extended = theme as PluginTheme & {
-    readonly fontSize?: ThemeFontSize;
-    readonly typography?: ThemeTypography;
-  };
-  // Paseo 0.23+ passes scaled sizes directly on `theme.fontSize`; keep `theme.typography?.fontSize` for legacy hosts.
-  const fontSize = extended.fontSize ?? extended.typography?.fontSize;
-  const fontFamily = extended.typography?.fontFamily;
+  const sizes = fontSizes(theme);
+  const uiFont = platform === "web" ? UI_FONT_WEB : undefined;
+  const monoFont = MONO_FONT[platform];
+  const monoSmSize = Math.max(10.5, sizes.sm - 0.5);
 
-  const uiFont = nonEmptyFont(fontFamily?.ui) ?? (platform === "web" ? UI_FONT_WEB : undefined);
-  const monoFont = nonEmptyFont(fontFamily?.mono) ?? MONO_FONT[platform];
-
-  const smSize = fontSize?.sm ?? 12;
-  const baseSize = fontSize?.base ?? 14;
-  const codeSize = fontSize?.code ?? 12;
-  const monoSmSize = Math.max(10.5, smSize - 0.5);
-
-  const makeUiText = (size: number, ratio = 1.5): TypographyStyle => ({
+  const makeUiText = (size: number, ratio: number): TypographyStyle => ({
     fontSize: size,
     lineHeight: halfPixelLineHeight(size, ratio),
     ...(uiFont !== undefined ? { fontFamily: uiFont } : {}),
   });
 
   const inlineCode: TypographyStyle = {
-    fontSize: codeSize,
+    fontSize: sizes.code,
     fontFamily: monoFont,
-  };
-
-  const base = makeUiText(baseSize, 1.5);
-  const monoSm: TypographyStyle = {
-    fontSize: monoSmSize,
-    fontFamily: monoFont,
-    lineHeight: halfPixelLineHeight(monoSmSize, 1.4),
-    letterSpacing: -0.1,
-    fontVariant: ["tabular-nums"],
   };
 
   return {
-    sm: makeUiText(smSize, 1.4),
-    base,
-    body: { ...base },
+    fontSize: sizes,
+    sm: makeUiText(sizes.sm, 1.4),
+    base: makeUiText(sizes.base, 1.5),
+    lg: makeUiText(sizes.lg, 1.45),
+    xl: makeUiText(sizes.xl, 1.4),
+    "2xl": makeUiText(sizes["2xl"], 1.35),
+    "3xl": makeUiText(sizes["3xl"], 1.3),
+    "4xl": makeUiText(sizes["4xl"], 1.25),
+    content: makeUiText(sizes.content, 1.5),
     inlineCode,
     code: {
       ...inlineCode,
-      lineHeight: halfPixelLineHeight(codeSize, 1.45),
+      lineHeight: halfPixelLineHeight(sizes.code, 1.45),
     },
     mono: {
-      fontSize: codeSize,
+      fontSize: sizes.code,
       fontFamily: monoFont,
-      lineHeight: halfPixelLineHeight(codeSize, 1.45),
+      lineHeight: halfPixelLineHeight(sizes.code, 1.45),
       letterSpacing: -0.15,
     },
-    monoSm,
-    codeSm: { ...monoSm },
+    monoSm: {
+      fontSize: monoSmSize,
+      fontFamily: monoFont,
+      lineHeight: halfPixelLineHeight(monoSmSize, 1.4),
+      letterSpacing: -0.1,
+      fontVariant: ["tabular-nums"],
+    },
   };
 }

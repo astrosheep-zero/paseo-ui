@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import React from "react";
 import { Lexer, lexer } from "marked";
 import type { PluginTheme } from "@getpaseo/plugin";
 import { getRnStubState, installRnHostStubs, resetRnStubState } from "./helpers/rn-stub.ts";
@@ -96,6 +97,16 @@ test("createMarkdownStyles enforces square inlineCode (no borderRadius), optiona
   assert.equal("color" in inherited.em, false);
   assert.equal("color" in inherited.inlineCode, false);
   assert.equal(inherited.codeText.color, TOKENS.text);
+
+  // Prose selection maps directly to Paseo's sm / base / content typography tiers.
+  const compact = createMarkdownStyles(TOKENS, type, undefined, "sm");
+  assert.equal(compact.text.fontSize, 12);
+  assert.equal(compact.bullet.fontSize, 12);
+  assert.equal(compact.heading.fontSize, 12);
+  const full = createMarkdownStyles(TOKENS, type, undefined, "content");
+  assert.equal(full.text.fontSize, 15);
+  assert.equal(full.bullet.fontSize, 15);
+  assert.equal(full.heading.fontSize, 16);
 });
 
 test("inline nesting, entities, br, and empty-alt images render cleanly", () => {
@@ -176,7 +187,51 @@ test("tables size by visible CJK/link text, stay horizontally scrollable, and ke
   assert.ok(nodes.some((n) => n.type === "Text" && textOf(n) === "&amp;"));
 });
 
-test("MarkdownBlock and MarkdownInline export valid React components", () => {
-  assert.equal(typeof MarkdownBlock, "function");
-  assert.equal(typeof MarkdownInline, "function");
+test("MarkdownBlock and MarkdownInline forward prose tiers into rendered text styles", () => {
+  const internals = (React as unknown as {
+    __CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE: { H: unknown };
+  }).__CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE;
+  const prev = internals.H;
+  internals.H = { useMemo: <T,>(fn: () => T) => fn() };
+  const fontSizeOf = (style: unknown): number | undefined => {
+    const items = Array.isArray(style) ? style : [style];
+    for (let i = items.length - 1; i >= 0; i--) {
+      const entry = items[i] as { fontSize?: number } | undefined;
+      if (typeof entry?.fontSize === "number") return entry.fontSize;
+    }
+    return undefined;
+  };
+  try {
+    const type = typography(
+      { ...THEME, fontSize: { sm: 11, base: 14, lg: 17, content: 16, code: 12 } } as PluginTheme,
+      "web",
+    );
+    for (const [prose, expectedText, expectedHeading] of [
+      ["sm", 11, 11],
+      ["base", 14, 14],
+      ["content", 16, 17],
+    ] as const) {
+      const block = MarkdownBlock({
+        text: "# Title\n\nBody text",
+        tokens: TOKENS,
+        type,
+        prose,
+      }) as unknown as ElementNode;
+      const textNodes = elements(block).filter((n) => n.type === "Text");
+      const heading = textNodes.find((n) => textOf(n) === "Title");
+      const body = textNodes.find((n) => textOf(n) === "Body text");
+      assert.equal(fontSizeOf(heading?.props?.style), expectedHeading);
+      assert.equal(fontSizeOf(body?.props?.style), expectedText);
+
+      const inline = MarkdownInline({
+        text: "Inline copy",
+        tokens: TOKENS,
+        type,
+        prose,
+      }) as unknown as ElementNode;
+      assert.equal(fontSizeOf(inline.props?.style), expectedText);
+    }
+  } finally {
+    internals.H = prev;
+  }
 });

@@ -12,8 +12,10 @@ test("PASEO_PREVIEW_THEMES exports valid default dark and light Paseo themes", (
   assert.equal(isDarkTheme(PASEO_PREVIEW_THEMES.light), false);
   assert.equal(PASEO_PREVIEW_THEMES.dark.colors.surface0, "#181B1A");
   assert.equal(PASEO_PREVIEW_THEMES.light.colors.surface0, "#ffffff");
-  assert.equal(PASEO_PREVIEW_THEMES.dark.typography.fontSize.base, 14);
-  assert.equal(PASEO_PREVIEW_THEMES.light.typography.fontSize.code, 12);
+  assert.equal(PASEO_PREVIEW_THEMES.dark.fontSize.base, 14);
+  assert.equal(PASEO_PREVIEW_THEMES.dark.fontSize.content, 15);
+  assert.equal(PASEO_PREVIEW_THEMES.dark.fontSize["4xl"], 26);
+  assert.equal(PASEO_PREVIEW_THEMES.light.fontSize.code, 12);
 });
 
 test("renderPaseoPreview validates mutually exclusive fixtureSource and entryFile", async () => {

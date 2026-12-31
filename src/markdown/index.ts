@@ -5,6 +5,7 @@ export {
   MarkdownInline,
   type MarkdownBlockProps,
   type MarkdownInlineProps,
+  type MarkdownProse,
   type MarkdownStyleSheet,
   type MarkdownTokens,
 } from "./components.js";

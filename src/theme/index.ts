@@ -9,14 +9,16 @@ export {
 } from "./color.js";
 export {
   cardSpacing,
+  DEFAULT_FONT_SIZES,
+  fontSizes,
   fontWeights,
   hairlineWidth,
   hitSlop,
   rowSpacing,
   typography,
+  type FontSizeScale,
   type PluginPlatform,
   type ThemeFontSize,
-  type ThemeTypography,
   type Typography,
   type TypographyStyle,
 } from "./typography.js";

@@ -5,39 +5,17 @@ import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import type { PluginTheme } from "@getpaseo/plugin";
-import type { ThemeTypography } from "../theme/index.js";
+import { DEFAULT_FONT_SIZES, type FontSizeScale } from "../theme/index.js";
 
 export type PreviewAppearance = "dark" | "light";
 
 export interface PreviewTheme extends PluginTheme {
-  readonly typography: {
-    readonly fontSize: {
-      readonly sm: number;
-      readonly base: number;
-      readonly code: number;
-    };
-    readonly fontFamily: {
-      readonly ui: string;
-      readonly mono: string;
-    };
-  } & ThemeTypography;
+  readonly fontSize: FontSizeScale;
 }
 
-const DEFAULT_PREVIEW_TYPOGRAPHY: PreviewTheme["typography"] = {
-  fontSize: {
-    sm: 12,
-    base: 14,
-    code: 12,
-  },
-  fontFamily: {
-    ui: "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif",
-    mono: "SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace",
-  },
-};
-
 /**
- * Exact default Paseo dark and light `PluginTheme` tokens and typography stacks
- * (matching Paseo's `paseoDarkColors` and `lightSemanticColors`).
+ * Exact default Paseo 0.23+ dark and light `PluginTheme` tokens and font sizes
+ * (matching Paseo's `paseoDarkColors`, `lightSemanticColors`, and `FONT_SIZE`).
  */
 export const PASEO_PREVIEW_THEMES: Readonly<Record<PreviewAppearance, PreviewTheme>> = {
   dark: {
@@ -54,7 +32,7 @@ export const PASEO_PREVIEW_THEMES: Readonly<Record<PreviewAppearance, PreviewThe
       statusWarning: "#c09664",
       statusDanger: "#d8847b",
     },
-    typography: DEFAULT_PREVIEW_TYPOGRAPHY,
+    fontSize: DEFAULT_FONT_SIZES,
   },
   light: {
     colors: {
@@ -70,7 +48,7 @@ export const PASEO_PREVIEW_THEMES: Readonly<Record<PreviewAppearance, PreviewThe
       statusWarning: "#7b5d39",
       statusDanger: "#9d433b",
     },
-    typography: DEFAULT_PREVIEW_TYPOGRAPHY,
+    fontSize: DEFAULT_FONT_SIZES,
   },
 };
 

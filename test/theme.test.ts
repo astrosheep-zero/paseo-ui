@@ -5,6 +5,8 @@ import type { PluginTheme } from "@getpaseo/plugin";
 import {
   bgImageStyle,
   cardSpacing,
+  DEFAULT_FONT_SIZES,
+  fontSizes,
   fontWeights,
   hairlineWidth,
   hitSlop,
@@ -122,15 +124,28 @@ test("readableColor preserves compliant colors and steps pale tokens toward fore
   assert.ok(ratio >= 4.5, `expected contrast >= 4.5, got ${ratio}`);
 });
 
-test("typography respects platform defaults, unified font stacks, half-pixel lineHeight, and host overrides", () => {
+test("typography exports every Paseo font-size tier with platform defaults and host scaling", () => {
+  assert.deepEqual(fontSizes(DARK_THEME), DEFAULT_FONT_SIZES);
+
   const iosType = typography(DARK_THEME, "ios");
+  assert.deepEqual(iosType.fontSize, DEFAULT_FONT_SIZES);
   assert.equal(iosType.sm.fontSize, 12);
   assert.equal(iosType.sm.lineHeight, 17);
   assert.equal("fontFamily" in iosType.sm, false);
   assert.equal(iosType.base.fontSize, 14);
   assert.equal(iosType.base.lineHeight, 21);
-  assert.equal(iosType.body.fontSize, 14);
-  assert.equal(iosType.body.lineHeight, 21);
+  assert.equal(iosType.lg.fontSize, 16);
+  assert.equal(iosType.lg.lineHeight, 23);
+  assert.equal(iosType.xl.fontSize, 18);
+  assert.equal(iosType.xl.lineHeight, 25);
+  assert.equal(iosType["2xl"].fontSize, 20);
+  assert.equal(iosType["2xl"].lineHeight, 27);
+  assert.equal(iosType["3xl"].fontSize, 22);
+  assert.equal(iosType["3xl"].lineHeight, 28.5);
+  assert.equal(iosType["4xl"].fontSize, 26);
+  assert.equal(iosType["4xl"].lineHeight, 32.5);
+  assert.equal(iosType.content.fontSize, 15);
+  assert.equal(iosType.content.lineHeight, 22.5);
   assert.equal(iosType.inlineCode.fontSize, 12);
   assert.equal(iosType.inlineCode.fontFamily, "Menlo");
   assert.equal("borderRadius" in iosType.inlineCode, false);
@@ -142,7 +157,6 @@ test("typography respects platform defaults, unified font stacks, half-pixel lin
   assert.equal(iosType.monoSm.fontSize, 11.5);
   assert.equal(iosType.monoSm.lineHeight, 16);
   assert.deepEqual(iosType.monoSm.fontVariant, ["tabular-nums"]);
-  assert.deepEqual(iosType.codeSm, iosType.monoSm);
 
   assert.equal(typography(DARK_THEME, "android").inlineCode.fontFamily, "monospace");
   assert.equal("fontFamily" in typography(DARK_THEME, "android").base, false);
@@ -156,45 +170,33 @@ test("typography respects platform defaults, unified font stacks, half-pixel lin
     webType.inlineCode.fontFamily,
     '"SF Mono", SFMono-Regular, Menlo, ui-monospace, Consolas, monospace',
   );
-  // Default platform when omitted is web.
   assert.equal(typography(DARK_THEME).inlineCode.fontFamily, webType.inlineCode.fontFamily);
 
-  // Paseo 0.23+ top-level theme.fontSize (scaled by Appearance settings) takes precedence.
-  const scaled = typography({
-    ...DARK_THEME,
-    fontSize: { sm: 13, base: 16, content: 17, code: 14 },
-  } as PluginTheme, "web");
+  // Paseo 0.23+ top-level theme.fontSize (scaled by Appearance settings) drives every tier.
+  const hostScale = {
+    sm: 13,
+    base: 16,
+    lg: 18,
+    xl: 21,
+    "2xl": 23,
+    "3xl": 25,
+    "4xl": 30,
+    content: 17,
+    code: 14,
+  };
+  const scaled = typography({ ...DARK_THEME, fontSize: hostScale } as PluginTheme, "web");
+  assert.deepEqual(scaled.fontSize, hostScale);
   assert.equal(scaled.sm.fontSize, 13);
-  assert.equal(scaled.sm.lineHeight, 18);
   assert.equal(scaled.base.fontSize, 16);
-  assert.equal(scaled.base.lineHeight, 24);
-  assert.equal(scaled.body.fontSize, 16);
+  assert.equal(scaled.lg.fontSize, 18);
+  assert.equal(scaled.xl.fontSize, 21);
+  assert.equal(scaled["2xl"].fontSize, 23);
+  assert.equal(scaled["3xl"].fontSize, 25);
+  assert.equal(scaled["4xl"].fontSize, 30);
+  assert.equal(scaled.content.fontSize, 17);
   assert.equal(scaled.code.fontSize, 14);
   assert.equal(scaled.mono.fontSize, 14);
   assert.equal(scaled.monoSm.fontSize, 12.5);
-
-  // Legacy host typography override still works when top-level fontSize is absent.
-  const themed = {
-    ...DARK_THEME,
-    typography: {
-      fontSize: { sm: 11, base: 13, code: 11 },
-      fontFamily: { ui: "Inter", mono: "JetBrains Mono" },
-    },
-  };
-  const custom = typography(themed, "web");
-  assert.equal(custom.sm.fontSize, 11);
-  assert.equal(custom.sm.lineHeight, 15.5);
-  assert.equal(custom.base.fontSize, 13);
-  assert.equal(custom.base.lineHeight, 19.5);
-  assert.equal(custom.body.fontSize, 13);
-  assert.equal(custom.body.lineHeight, 19.5);
-  assert.equal(custom.base.fontFamily, "Inter");
-  assert.equal(custom.inlineCode.fontSize, 11);
-  assert.equal(custom.inlineCode.fontFamily, "JetBrains Mono");
-  assert.equal(custom.code.lineHeight, 16);
-  assert.equal(custom.mono.fontSize, 11);
-  assert.equal(custom.mono.fontFamily, "JetBrains Mono");
-  assert.equal(custom.monoSm.fontSize, 10.5);
 
   // Weight, hairline, hitSlop & card spacing constants.
   assert.deepEqual(fontWeights, { regular: "400", medium: "500", semibold: "600" });
