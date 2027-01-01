@@ -10,7 +10,7 @@ const PACKAGE_ROOT = resolve(fileURLToPath(new URL("..", import.meta.url)));
 const PASEO_COMPILER_PATH =
   "/Users/astrosheep/Developer/keiyaku-v4/node_modules/@getpaseo/server/dist/server/server/plugins/compiler-build.js";
 
-test("real Paseo plugin compiler bundles all 4 runtime subpaths and evaluates cleanly", async (t) => {
+test("real Paseo plugin compiler bundles theme, markdown, diff, primitives, and envelope", async (t) => {
   if (!existsSync(PASEO_COMPILER_PATH)) {
     t.skip(`@getpaseo/server compiler not installed at ${PASEO_COMPILER_PATH}`);
     return;
@@ -76,6 +76,7 @@ import {
   MarkdownInline,
   renderBlocks,
 } from "@astrosheep/paseo-ui/markdown";
+import { DiffBlock, diffEdits } from "@astrosheep/paseo-ui/diff";
 import {
   CollapsibleFadeBox,
   CopyButton,
@@ -116,7 +117,9 @@ export function runClientProbe(theme: PluginTheme) {
     readable: readableColor("#f1d9a4", theme.colors),
     inlineCodeHasBorderRadius: "borderRadius" in styles.inlineCode,
     parsed,
+    diff: diffEdits([{ oldText: "before", newText: "after" }]),
     exportsPresent: {
+      DiffBlock: typeof DiffBlock,
       MarkdownBlock: typeof MarkdownBlock,
       MarkdownInline: typeof MarkdownInline,
       renderBlocks: typeof renderBlocks,
@@ -151,6 +154,9 @@ export function runClientProbe(theme: PluginTheme) {
 
     assert.ok(clientBundle && clientBundle.length > 0, "expected compiled clientBundle");
     assert.ok(serverBundle && serverBundle.length > 0, "expected compiled serverBundle");
+
+    // Positive control: this compiler retains a detectable marked marker when bundled.
+    assert.ok(clientBundle.includes("Lexer"), "markdown client bundle should pull marked");
 
     // Server bundle imports only ./envelope via shared/, so marked must not be bundled there.
     assert.equal(serverBundle.includes("Lexer"), false, "server bundle must not pull marked");
@@ -213,7 +219,17 @@ export function runClientProbe(theme: PluginTheme) {
       },
       diag: "probe ok",
     });
+    assert.deepEqual(probeResult.diff, {
+      hunks: [{
+        lines: [{ kind: "remove", text: "before" }, { kind: "add", text: "after" }],
+        added: 1,
+        removed: 1,
+      }],
+      added: 1,
+      removed: 1,
+    });
     assert.deepEqual(probeResult.exportsPresent, {
+      DiffBlock: "function",
       MarkdownBlock: "function",
       MarkdownInline: "function",
       renderBlocks: "function",
@@ -224,7 +240,7 @@ export function runClientProbe(theme: PluginTheme) {
       useCopyFeedback: "function",
     });
 
-    // Also prove a client plugin importing theme + primitives + envelope does NOT bundle marked.
+    // A client importing theme + primitives + envelope + diff must not bundle marked.
     const noMdDir = join(workDir, "no-md");
     await mkdir(join(noMdDir, "node_modules", "@astrosheep"), { recursive: true });
     await symlink(PACKAGE_ROOT, join(noMdDir, "node_modules", "@astrosheep", "paseo-ui"));
@@ -234,6 +250,7 @@ export function runClientProbe(theme: PluginTheme) {
 import { isDarkTheme } from "@astrosheep/paseo-ui/theme";
 import { DisclosureRow } from "@astrosheep/paseo-ui/primitives";
 import { stripToolPrefix } from "@astrosheep/paseo-ui/envelope";
+export { createDiffStyles, DiffBlock, diffEdits, diffLines } from "@astrosheep/paseo-ui/diff";
 export { isDarkTheme, DisclosureRow, stripToolPrefix };
 `,
       "utf8",
@@ -243,7 +260,7 @@ export { isDarkTheme, DisclosureRow, stripToolPrefix };
     });
     assert.ok(noMd.clientBundle && noMd.clientBundle.length > 0);
     assert.equal(
-      noMd.clientBundle.includes("marked"),
+      noMd.clientBundle.includes("marked") || noMd.clientBundle.includes("Lexer"),
       false,
       "non-markdown client bundle must not pull marked",
     );
